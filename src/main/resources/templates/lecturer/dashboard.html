@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bảng Điều Khiển Giảng Viên')}"></head>
+<body class="d-flex flex-column min-vh-100">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container my-4 flex-grow-1">
+    <div th:replace="~{fragments/layout :: flashes}"></div>
+
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h4 class="fw-bold text-dark mb-1">
+                    <i class="fa-solid fa-address-book text-primary me-2"></i>Quản lý Kênh Liên Lạc &amp; Người Tiếp Nhận Thay Thế
+                </h4>
+                <p class="text-muted small mb-0">Cấu hình thông tin tiếp sinh viên và thiết lập người thay thế khi vắng mặt</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/chat}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold">
+                    <i class="fa-brands fa-facebook-messenger me-1"></i>Hộp thư tin nhắn
+                </a>
+                <button class="btn btn-primary btn-sm rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#addChannelModal">
+                    <i class="fa-solid fa-plus me-1"></i>Thêm Kênh Mới
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <th:block th:if="${lecturer != null}">
+        <div class="row">
+            <div class="col-lg-4 mb-4">
+                <div class="card card-modern shadow-sm border-0 mb-4">
+                    <div class="card-body text-center p-4">
+                        <div class="avatar-wrapper mx-auto mb-3" style="width: 72px; height: 72px; font-size: 1.75rem; background-color: #dbeafe; color: #2563eb;"
+                             th:text="${lecturer.name != null and !#strings.isEmpty(lecturer.name) ? #strings.substring(lecturer.name, 0, 1) : 'G'}">G</div>
+                        <h5 class="fw-bold text-dark mb-1" th:text="${lecturer.name}">Tên GV</h5>
+                        <p class="text-muted small mb-2" th:text="${lecturer.title}">Chức danh</p>
+                        <span class="badge bg-primary rounded-pill small mb-3" th:text="'Mã cán bộ: ' + ${lecturer.code}">Mã cán bộ</span>
+                        <p class="text-muted small mb-0"><i class="fa-solid fa-envelope me-1 text-primary"></i><span th:text="${lecturer.email}">email</span></p>
+                    </div>
+                </div>
+
+                <div class="card card-modern shadow-sm border-0 border-top border-warning border-4">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h6 class="fw-bold mb-0 text-dark">
+                            <i class="fa-solid fa-stairs text-warning me-2"></i>Người Tiếp Nhận Thay Thế (Khi vắng mặt)
+                        </h6>
+                        <small class="text-muted">Khi sinh viên không liên lạc được, hệ thống sẽ tự động định tuyến đến người này</small>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="mb-3 p-2 bg-light rounded small">
+                            <strong>Đang chọn:</strong>
+                            <th:block th:if="${lecturer.escalates_to_single != null}">
+                                <span class="text-primary fw-bold" th:text="${lecturer.escalates_to_single.name}">Tên</span>
+                                (<span th:text="${lecturer.escalates_to_single.title != null ? lecturer.escalates_to_single.title : 'Đơn vị phụ trách'}">Đơn vị</span>)
+                            </th:block>
+                            <span th:if="${lecturer.escalates_to_single == null}" class="text-muted">Chưa thiết lập</span>
+                        </div>
+
+                        <form method="POST" th:action="@{/lecturer/escalation}">
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Chọn người / văn phòng thay thế</label>
+                                <select name="target_uid" class="form-select form-select-sm" required>
+                                    <option value="">-- Chọn Người / Đơn Vị Tiếp Nhận --</option>
+                                    <option th:each="c : ${all_candidates}"
+                                            th:value="${c.uid}"
+                                            th:selected="${lecturer.escalates_to_single != null and lecturer.escalates_to_single.uid == c.uid}"
+                                            th:text="${c.name + ' (' + (c.title != null ? c.title : 'Giảng viên') + ')'}">Ứng viên</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-warning btn-sm w-100 rounded-pill fw-bold text-dark">
+                                <i class="fa-solid fa-floppy-disk me-1"></i>Lưu Người Thay Thế
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8 mb-4">
+                <div class="card card-modern shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0 text-dark">Danh Sách Kênh Liên Lạc &amp; Giờ Khả Dụng</h5>
+                        <span class="badge bg-light text-muted border rounded-pill" th:text="${#lists.size(channels) + ' kênh'}">0 kênh</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th>Loại kênh</th>
+                                    <th>Nội dung</th>
+                                    <th>Mức hiển thị</th>
+                                    <th>Thời gian</th>
+                                    <th class="text-end">Hành động</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <th:block th:each="ch : ${channels}">
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-light text-dark border text-uppercase" th:text="${ch.channel_type}">type</span>
+                                        </td>
+                                        <td class="fw-semibold text-dark" th:text="${ch.channel_value}">value</td>
+                                        <td>
+                                            <span th:if="${ch.visibility == 'all_students'}" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Tất cả sinh viên</span>
+                                            <span th:if="${ch.visibility == 'same_faculty'}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">Cùng khoa</span>
+                                            <span th:if="${ch.visibility == 'enrolled_only'}" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill">Chỉ SV lớp đang học</span>
+                                            <span th:if="${ch.visibility != 'all_students' and ch.visibility != 'same_faculty' and ch.visibility != 'enrolled_only'}" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">Ẩn (Hidden)</span>
+                                        </td>
+                                        <td>
+                                            <small class="fw-semibold d-block" th:text="${ch.active_days != null and !#lists.isEmpty(ch.active_days) ? #strings.listJoin(ch.active_days, ', ') : '24/7'}">Days</small>
+                                            <small class="text-muted" th:text="${(ch.start_time ?: '') + ' - ' + (ch.end_time ?: '')}">08:00 - 17:00</small>
+                                        </td>
+                                        <td class="text-end">
+                                            <button class="btn btn-outline-primary btn-sm rounded-circle me-1" data-bs-toggle="modal"
+                                                    th:attr="data-bs-target='#editModal' + ${ch.uid}" style="width: 32px; height: 32px; padding: 0;">
+                                                <i class="fa-solid fa-pen-to-square"></i>
+                                            </button>
+                                            <form method="POST" th:action="@{/lecturer/channels/delete/{uid}(uid=${ch.uid})}" class="d-inline"
+                                                  onsubmit="return confirm('Bạn có chắc muốn xóa kênh này?');">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle" style="width: 32px; height: 32px; padding: 0;">
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+
+                                    <div class="modal fade" th:id="'editModal' + ${ch.uid}" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content rounded-4 border-0 shadow">
+                                                <form method="POST" th:action="@{/lecturer/channels/update/{uid}(uid=${ch.uid})}">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title fw-bold" th:text="'Chỉnh sửa kênh liên lạc (' + ${ch.channel_type} + ')'">Sửa kênh</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Nội dung liên hệ (SĐT / Email / Địa điểm)</label>
+                                                            <input type="text" name="channel_value" class="form-control" th:value="${ch.channel_value}" required>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Mức hiển thị</label>
+                                                            <select name="visibility" class="form-select">
+                                                                <option value="all_students" th:selected="${ch.visibility == 'all_students'}">Tất cả sinh viên (all_students)</option>
+                                                                <option value="same_faculty" th:selected="${ch.visibility == 'same_faculty'}">Sinh viên cùng Khoa (same_faculty)</option>
+                                                                <option value="enrolled_only" th:selected="${ch.visibility == 'enrolled_only'}">Chỉ sinh viên lớp đang học (enrolled_only)</option>
+                                                                <option value="hidden" th:selected="${ch.visibility == 'hidden'}">Ẩn kênh này (hidden)</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Khung giờ hoạt động</label>
+                                                            <div class="row g-2">
+                                                                <div class="col-6">
+                                                                    <input type="time" name="start_time" class="form-control" th:value="${ch.start_time}">
+                                                                </div>
+                                                                <div class="col-6">
+                                                                    <input type="time" name="end_time" class="form-control" th:value="${ch.end_time}">
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Hủy</button>
+                                                        <button type="submit" class="btn btn-primary rounded-pill fw-bold">Lưu thay đổi</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </th:block>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="addChannelModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content rounded-4 border-0 shadow">
+                    <form method="POST" th:action="@{/lecturer/channels/add}">
+                        <div class="modal-header">
+                            <h5 class="modal-title fw-bold">Thêm Kênh Liên Lạc Mới</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Loại kênh</label>
+                                <select name="channel_type" class="form-select">
+                                    <option value="email">Email</option>
+                                    <option value="phone">Điện thoại</option>
+                                    <option value="zalo">Zalo</option>
+                                    <option value="teams">Microsoft Teams</option>
+                                    <option value="office_hours">Tiếp sinh viên tại Văn phòng</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Thông tin liên hệ (SĐT, Email, Phòng)</label>
+                                <input type="text" name="channel_value" class="form-control" placeholder="0912345678, P.301-A1..." required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Mức hiển thị</label>
+                                <select name="visibility" class="form-select">
+                                    <option value="all_students">Tất cả sinh viên (all_students)</option>
+                                    <option value="same_faculty">Sinh viên cùng Khoa (same_faculty)</option>
+                                    <option value="enrolled_only">Chỉ sinh viên lớp đang học (enrolled_only)</option>
+                                    <option value="hidden">Ẩn hoàn toàn (hidden)</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Ngày hoạt động</label>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <div class="form-check" th:each="d : ${days_list}">
+                                        <input class="form-check-input" type="checkbox" name="active_days" th:value="${d}" th:id="'day_' + ${d}" checked>
+                                        <label class="form-check-label small" th:for="'day_' + ${d}" th:text="${d}">Mon</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Giờ bắt đầu</label>
+                                    <input type="time" name="start_time" class="form-control" value="08:00">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Giờ kết thúc</label>
+                                    <input type="time" name="end_time" class="form-control" value="17:00">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Đóng</button>
+                            <button type="submit" class="btn btn-primary rounded-pill fw-bold">Thêm kênh</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

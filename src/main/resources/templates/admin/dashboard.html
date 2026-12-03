@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bảng Quản Trị Hệ Thống')}"></head>
+<body class="d-flex flex-column min-vh-100">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container my-4 flex-grow-1">
+    <div th:replace="~{fragments/layout :: flashes}"></div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-gauge-high text-primary me-2"></i>Bảng Điều Khiển Quản Trị (Admin Portal)
+            </h4>
+            <p class="text-muted small">Quản lý tổng thể tài khoản, vận hành cơ sở dữ liệu đồ thị Dgraph và theo dõi nhật ký</p>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card card-modern shadow-sm border-0 bg-primary text-white p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase small mb-1 opacity-75">Tổng Số Tài Khoản</h6>
+                        <h2 class="fw-bold mb-0" th:text="${total_users}">0</h2>
+                    </div>
+                    <i class="fa-solid fa-users fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card card-modern shadow-sm border-0 bg-success text-white p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase small mb-1 opacity-75">CSDL Đồ Thị Dgraph</h6>
+                        <h2 class="fw-bold mb-0">ONLINE</h2>
+                    </div>
+                    <i class="fa-solid fa-server fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card card-modern shadow-sm border-0 bg-info text-white p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase small mb-1 opacity-75">Lượt Xem Gần Nhất</h6>
+                        <h2 class="fw-bold mb-0" th:text="${#lists.size(recent_logs)}">0</h2>
+                    </div>
+                    <i class="fa-solid fa-chart-line fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card card-modern shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="fw-bold mb-0 text-primary"><i class="fa-solid fa-star me-2 text-warning"></i>Top Giảng Viên Được Tra Cứu Nhiều Nhất</h5>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-3" th:each="gv : ${top_lecturers}">
+                            <div>
+                                <span class="fw-bold text-dark" th:text="${gv.name}">Tên GV</span>
+                                <small class="text-muted d-block" th:text="${gv.code}">GV01</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill px-3" th:text="${gv.view_count + ' lượt xem'}">0 lượt xem</span>
+                        </li>
+                        <li class="list-group-item text-center py-4 text-muted" th:if="${#lists.isEmpty(top_lecturers)}">Chưa có lượt tra cứu nào được ghi nhận.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card card-modern shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="fw-bold mb-0 text-primary"><i class="fa-solid fa-clock-rotate-left me-2 text-secondary"></i>Nhật Ký Truy Cập Mới Nhất (AccessLog)</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Thời gian</th>
+                                <th>Người xem</th>
+                                <th>Giảng viên</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="log : ${recent_logs}">
+                                <td th:text="${log.viewed_at != null and #strings.length(log.viewed_at) >= 19 ? #strings.substring(log.viewed_at, 0, 19) : (log.viewed_at ?: '-')}">-</td>
+                                <td><span class="badge bg-light text-dark border" th:text="${log.viewer_username}">user</span></td>
+                                <td class="fw-semibold text-primary" th:text="${log.target_name}">target</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(recent_logs)}">
+                                <td colspan="3" class="text-center py-4 text-muted">Chưa có nhật ký truy cập.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

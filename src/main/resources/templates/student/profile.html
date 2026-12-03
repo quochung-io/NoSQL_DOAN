@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hồ Sơ Cá Nhân Sinh Viên')}"></head>
+<body class="d-flex flex-column min-vh-100">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container my-4 flex-grow-1">
+    <div th:replace="~{fragments/layout :: flashes}"></div>
+
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card card-modern shadow-sm border-0 mb-4">
+                <div class="card-body p-4 text-center">
+                    <div class="avatar-wrapper mx-auto mb-3" style="width: 80px; height: 80px; font-size: 2rem; background-color: #dbeafe; color: #2563eb;"
+                         th:text="${student.full_name != null and !#strings.isEmpty(student.full_name) ? #strings.substring(student.full_name, 0, 1) : 'S'}">S</div>
+                    <h4 class="fw-bold mb-1 text-dark" th:text="${student.full_name}">Họ tên</h4>
+                    <p class="text-muted small mb-2"><i class="fa-solid fa-id-card me-1"></i>Mã sinh viên: <strong th:text="${student.username}">sv_20210001</strong></p>
+                    <span class="badge bg-primary rounded-pill px-3 py-2 small mb-3">SINH VIÊN CHÍNH QUY</span>
+
+                    <hr class="my-3 text-muted">
+
+                    <div class="text-start small">
+                        <p class="mb-2"><strong><i class="fa-solid fa-building-columns text-primary me-2"></i>Khoa:</strong> <span th:text="${student.faculty_name + ' (' + student.faculty_code + ')'}">Khoa</span></p>
+                        <p class="mb-2"><strong><i class="fa-solid fa-envelope text-primary me-2"></i>Email trường:</strong> <a th:href="'mailto:' + ${student.email}" th:text="${student.email}">email</a></p>
+                        <p class="mb-2"><strong><i class="fa-solid fa-phone text-primary me-2"></i>Số điện thoại:</strong> <span th:text="${student.phone != null and !#strings.isEmpty(student.phone) ? student.phone : 'Chưa cập nhật'}">Chưa cập nhật</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-modern shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-0">
+                    <h6 class="fw-bold mb-0 text-primary"><i class="fa-solid fa-pen-to-square me-2"></i>Cập nhật số điện thoại liên hệ</h6>
+                </div>
+                <div class="card-body p-3">
+                    <form method="POST" th:action="@{/student/profile}">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Số điện thoại di động (Zalo)</label>
+                            <input type="text" name="phone" class="form-control form-control-sm" th:value="${student.phone ?: ''}" placeholder="Ví dụ: 0912345678" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill fw-semibold">
+                            <i class="fa-solid fa-check me-1"></i>Lưu số điện thoại
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card card-modern shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="fa-solid fa-book-bookmark text-primary me-2"></i>Lớp Học Phần &amp; Giảng Viên Của Tôi
+                        </h5>
+                        <small class="text-muted">Các học phần bạn đang đăng ký học trong học kỳ hiện tại</small>
+                    </div>
+                    <span class="badge bg-light text-primary border rounded-pill" th:text="${(student.enrolled_in != null ? #lists.size(student.enrolled_in) : 0) + ' lớp học phần'}">0 lớp học phần</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Lớp HP</th>
+                                <th>Môn học</th>
+                                <th>Phòng học</th>
+                                <th>Giảng viên phụ trách</th>
+                                <th class="text-end">Liên lạc</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="secItem : ${student.enrolled_in}">
+                                <td><code class="fw-bold text-primary" th:text="${secItem.code}">SEC</code></td>
+                                <td>
+                                    <div class="fw-semibold text-dark" th:text="${secItem.of_subject_single != null ? secItem.of_subject_single.name : ''}">Môn</div>
+                                    <small class="text-muted" th:text="${secItem.of_subject_single != null ? (secItem.of_subject_single.code + ' • ' + secItem.of_subject_single.credits + ' tín chỉ') : ''}"></small>
+                                </td>
+                                <td><span class="badge bg-light text-dark border" th:text="${secItem.room}">P.101</span></td>
+                                <td>
+                                    <th:block th:if="${secItem.taught_by_single != null}">
+                                        <div class="fw-bold text-dark small" th:text="${secItem.taught_by_single.name}">Tên GV</div>
+                                        <div class="text-muted small" style="font-size: 0.75rem;" th:text="${secItem.taught_by_single.title}">Chức danh</div>
+                                    </th:block>
+                                    <span th:if="${secItem.taught_by_single == null}" class="text-muted small">Chưa phân công</span>
+                                </td>
+                                <td class="text-end">
+                                    <th:block th:if="${secItem.taught_by_single != null}">
+                                        <a th:href="@{/chat(with=${secItem.taught_by_single.uid})}" class="btn btn-outline-success btn-sm rounded-pill px-2 me-1" title="Nhắn tin với Thầy/Cô">
+                                            <i class="fa-brands fa-facebook-messenger"></i>
+                                        </a>
+                                        <a th:href="@{/student/lecturer/{uid}(uid=${secItem.taught_by_single.uid})}" class="btn btn-outline-primary btn-sm rounded-pill px-2" title="Xem thẻ liên lạc">
+                                            <i class="fa-solid fa-address-card"></i>
+                                        </a>
+                                    </th:block>
+                                </td>
+                            </tr>
+                            <tr th:if="${student.enrolled_in == null or #lists.isEmpty(student.enrolled_in)}">
+                                <td colspan="5" class="text-center py-4 text-muted">Bạn chưa được phân bổ lớp học phần nào.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-primary bg-primary-subtle border-0 rounded-4 p-3 d-flex align-items-center">
+                <i class="fa-solid fa-lightbulb fa-2x text-primary me-3"></i>
+                <div class="small">
+                    <strong>Ghi chú từ hệ thống:</strong> Vì bạn đang theo học các lớp học phần này, toàn bộ các kênh liên lạc giới hạn mức <code>enrolled_only</code> (như số điện thoại riêng của Giảng viên phụ trách) đều đã được mở khóa tự động cho bạn xem.
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

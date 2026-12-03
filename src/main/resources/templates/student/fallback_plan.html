@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chuỗi thay thế liên lạc - ' + ${lecturer.name})}"></head>
+<body class="d-flex flex-column min-vh-100">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container my-4 flex-grow-1">
+    <div th:replace="~{fragments/layout :: flashes}"></div>
+
+    <div class="row">
+        <div class="col-12 mb-3">
+            <a th:href="@{/student/lecturer/{uid}(uid=${lecturer.uid})}" class="btn btn-outline-secondary btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i>Quay lại thẻ giảng viên
+            </a>
+        </div>
+
+        <div class="col-12 mb-4">
+            <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center">
+                <i class="fa-solid fa-circle-info fa-2x me-3 text-warning"></i>
+                <div>
+                    <h5 class="alert-heading fw-bold mb-1">Phương án liên lạc thay thế cho: <span th:text="${lecturer.name}">GV</span></h5>
+                    <p class="mb-0 small">Hệ thống CSDL đồ thị Dgraph tự động truy vấn định tuyến theo quan hệ: <strong>Đồng nghiệp dạy cùng môn</strong> và <strong>Chuỗi leo thang (Escalates To)</strong>.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-danger text-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-stairs me-2"></i>Chuỗi Leo Thang Quản Lý (Escalates To)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline" th:if="${not #lists.isEmpty(escalation_targets)}">
+                        <div class="card border mb-3 shadow-sm" th:each="target : ${escalation_targets}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="fw-bold text-primary mb-0">
+                                        <i class="fa-solid fa-user-shield me-1"></i><span th:text="${target.name}">Target</span>
+                                    </h6>
+                                    <span class="badge bg-secondary" th:text="${target.title != null ? target.title : 'Đơn vị phụ trách'}">Đơn vị</span>
+                                </div>
+                                <p class="small text-muted mb-1"><i class="fa-solid fa-envelope me-2"></i>Email: <span th:text="${target.email != null ? target.email : 'N/A'}">N/A</span></p>
+                                <p class="small text-muted mb-1"><i class="fa-solid fa-phone me-2"></i>SĐT: <span th:text="${target.phone != null ? target.phone : 'N/A'}">N/A</span></p>
+                                <p class="small text-muted mb-0"><i class="fa-solid fa-location-dot me-2"></i>Địa điểm: <span th:text="${target.location != null ? target.location : 'Văn phòng Khoa'}">VP</span></p>
+                            </div>
+                        </div>
+                    </div>
+                    <p th:if="${#lists.isEmpty(escalation_targets)}" class="text-muted text-center py-4">Chưa có chuỗi leo thang cho giảng viên này.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-users-gear me-2"></i>Đồng Nghiệp Giảng Dạy Cùng Môn</h5>
+                </div>
+                <div class="card-body">
+                    <th:block th:if="${not #lists.isEmpty(colleagues)}">
+                        <div class="card border mb-3 shadow-sm" th:each="col : ${colleagues}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="fw-bold text-dark mb-0" th:text="${col.name}">Tên</h6>
+                                    <span class="badge bg-info text-dark" th:text="${col.title}">Chức danh</span>
+                                </div>
+                                <p class="small text-muted mb-2">
+                                    <i class="fa-solid fa-book me-1"></i>Cùng phụ trách môn:
+                                    <span th:each="s : ${col.taught_sections}" class="badge bg-light text-dark border me-1"
+                                          th:text="${s.of_subject != null ? s.of_subject.name : ''}">Môn</span>
+                                </p>
+                                <a th:href="@{/student/lecturer/{uid}(uid=${col.uid})}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fa-solid fa-address-card me-1"></i>Xem thẻ liên lạc
+                                </a>
+                            </div>
+                        </div>
+                    </th:block>
+                    <p th:if="${#lists.isEmpty(colleagues)}" class="text-muted text-center py-4">Không tìm thấy giảng viên nào khác phụ trách cùng môn học này.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

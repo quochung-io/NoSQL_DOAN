@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Thẻ Liên Lạc - ' + ${lecturer.name})}"></head>
+<body class="d-flex flex-column min-vh-100">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container my-4 flex-grow-1">
+    <div th:replace="~{fragments/layout :: flashes}"></div>
+
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card card-modern shadow-sm border-0 mb-3">
+                <div class="card-body text-center p-4">
+                    <div class="avatar-wrapper mx-auto mb-3" style="width: 80px; height: 80px; font-size: 2rem; background-color: #dbeafe; color: #2563eb;"
+                         th:text="${lecturer.name != null and !#strings.isEmpty(lecturer.name) ? #strings.substring(lecturer.name, 0, 1) : 'G'}">G</div>
+                    <h4 class="fw-bold mb-1 text-dark" th:text="${lecturer.name}">Tên GV</h4>
+                    <p class="text-muted small mb-2" th:text="${lecturer.title}">Chức danh</p>
+                    <span th:if="${lecturer.is_head == true}" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill mb-3">
+                        <i class="fa-solid fa-crown me-1"></i>Trưởng Bộ Môn
+                    </span>
+
+                    <div class="d-grid my-3">
+                        <a th:href="@{/chat(with=${lecturer.uid})}" class="btn btn-success rounded-pill fw-bold py-2 shadow-sm">
+                            <i class="fa-brands fa-facebook-messenger me-2"></i>Nhắn tin với Thầy/Cô
+                        </a>
+                    </div>
+
+                    <hr class="text-muted my-3">
+
+                    <div class="text-start small">
+                        <p class="mb-2"><strong><i class="fa-solid fa-id-badge text-primary me-2"></i>Mã cán bộ:</strong> <code th:text="${lecturer.code}">GV01</code></p>
+                        <p class="mb-2"><strong><i class="fa-solid fa-building-columns text-primary me-2"></i>Khoa:</strong> <span th:text="${faculty != null and faculty.name != null ? faculty.name : ''}">Khoa</span></p>
+                        <p class="mb-2"><strong><i class="fa-solid fa-graduation-cap text-primary me-2"></i>Bộ môn:</strong> <span th:text="${lecturer.belongs_to != null ? lecturer.belongs_to.name : ''}">Bộ môn</span></p>
+                        <p class="mb-0"><strong><i class="fa-solid fa-envelope text-primary me-2"></i>Email:</strong> <a th:href="'mailto:' + ${lecturer.email}" th:text="${lecturer.email}">email</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-modern shadow-sm border-0 border-start border-danger border-4">
+                <div class="card-body p-3">
+                    <h6 class="fw-bold text-danger mb-1"><i class="fa-solid fa-triangle-exclamation me-1"></i>Không liên lạc được?</h6>
+                    <p class="small text-muted mb-3">Nếu Thầy/Cô đang vắng mặt hoặc ngoài giờ làm việc, hãy kích hoạt phương án thay thế.</p>
+                    <a th:href="@{/student/lecturer/{uid}/fallback(uid=${lecturer.uid})}" class="btn btn-outline-danger btn-sm w-100 rounded-pill fw-bold">
+                        <i class="fa-solid fa-route me-1"></i>Xem Chuỗi Thay Thế / Leo Thang
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card card-modern shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="fa-solid fa-comments text-primary me-2"></i>Kênh Liên Lạc &amp; Giờ Tiếp Sinh Viên
+                        </h5>
+                        <small class="text-muted">Được phân quyền tự động theo quan hệ đào tạo trên CSDL đồ thị Dgraph</small>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Kênh liên lạc</th>
+                                <th>Thông tin liên hệ</th>
+                                <th>Thời gian hoạt động</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="ch : ${channels}">
+                                <td>
+                                    <span th:if="${ch.channel_type == 'email'}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill"><i class="fa-solid fa-envelope me-1"></i>Email</span>
+                                    <span th:if="${ch.channel_type == 'phone'}" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill"><i class="fa-solid fa-phone me-1"></i>Điện thoại</span>
+                                    <span th:if="${ch.channel_type == 'zalo'}" class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill"><i class="fa-solid fa-comment-dots me-1"></i>Zalo</span>
+                                    <span th:if="${ch.channel_type == 'office_hours'}" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill"><i class="fa-solid fa-door-open me-1"></i>Tại VP Bộ môn</span>
+                                    <span th:if="${ch.channel_type != 'email' and ch.channel_type != 'phone' and ch.channel_type != 'zalo' and ch.channel_type != 'office_hours'}"
+                                          class="badge bg-light text-dark border rounded-pill" th:text="${ch.channel_type}">Kênh</span>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark" th:text="${ch.channel_value}">Giá trị</div>
+                                    <small class="text-muted">
+                                        Quyền xem:
+                                        <span th:if="${ch.visibility == 'all_students'}" class="text-success"><i class="fa-solid fa-globe me-1"></i>Tất cả sinh viên</span>
+                                        <span th:if="${ch.visibility == 'same_faculty'}" class="text-primary"><i class="fa-solid fa-building me-1"></i>Cùng Khoa</span>
+                                        <span th:if="${ch.visibility == 'enrolled_only'}" class="text-warning-emphasis"><i class="fa-solid fa-user-lock me-1"></i>Chỉ SV lớp đang học</span>
+                                        <span th:if="${ch.visibility != 'all_students' and ch.visibility != 'same_faculty' and ch.visibility != 'enrolled_only'}" class="text-danger" th:text="${ch.visibility}">other</span>
+                                    </small>
+                                </td>
+                                <td>
+                                    <th:block th:if="${ch.active_days != null and !#lists.isEmpty(ch.active_days)}">
+                                        <div class="small fw-semibold" th:text="${#strings.listJoin(ch.active_days, ', ')}">Mon, Tue</div>
+                                        <div class="small text-muted" th:text="${ch.start_time + ' - ' + ch.end_time}">08:00 - 17:00</div>
+                                    </th:block>
+                                    <span th:if="${ch.active_days == null or #lists.isEmpty(ch.active_days)}" class="small text-muted">24/7 (Sẵn sàng)</span>
+                                </td>
+                                <td>
+                                    <th:block th:if="${ch.accessible == true}">
+                                        <span th:if="${ch.is_active_now == true}" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+                                            <i class="fa-solid fa-circle-check me-1"></i>Đang khả dụng
+                                        </span>
+                                        <span th:if="${ch.is_active_now != true}" class="badge bg-light text-secondary border rounded-pill">
+                                            <i class="fa-solid fa-clock me-1"></i><span th:text="${ch.status_message}">Ngoài giờ</span>
+                                        </span>
+                                    </th:block>
+                                    <span th:if="${ch.accessible != true}" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
+                                        <i class="fa-solid fa-lock me-1"></i><span th:text="${ch.status_message}">Bị giới hạn</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(channels)}">
+                                <td colspan="4" class="text-center py-4 text-muted">Chưa có kênh liên lạc nào được thiết lập.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-modern shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fa-solid fa-book-open text-primary me-2"></i>Các Lớp Học Phần Phụ Trách
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Mã Lớp HP</th>
+                                <th>Tên môn học</th>
+                                <th>Số tín chỉ</th>
+                                <th>Phòng học</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="sec : ${lecturer.taught_sections}">
+                                <td><code th:text="${sec.code}">SEC</code></td>
+                                <td class="fw-semibold text-dark" th:text="${sec.of_subject != null ? sec.of_subject.name + ' (' + sec.of_subject.code + ')' : ''}">Môn học</td>
+                                <td th:text="${sec.of_subject != null ? sec.of_subject.credits : ''}">3</td>
+                                <td><span class="badge bg-light text-dark border" th:text="${sec.room}">P.101</span></td>
+                            </tr>
+                            <tr th:if="${lecturer.taught_sections == null or #lists.isEmpty(lecturer.taught_sections)}">
+                                <td colspan="4" class="text-center py-3 text-muted">Chưa có lớp học phần nào được phân công.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

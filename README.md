@@ -1,54 +1,57 @@
-# HỆ THỐNG TRA CỨU VÀ ĐỊNH TUYẾN LIÊN LẠC GIẢNG VIÊN (DGRAPH & RATEL)
+# HỆ THỐNG TRA CỨU VÀ ĐỊNH TUYẾN LIÊN LẠC GIẢNG VIÊN (DGRAPH & RATEL - JAVA + HTML)
 
 Đề tài: **Tìm hiểu công cụ Dgraph Ratel để quản trị CSDL đồ thị cho hệ thống tra cứu và định tuyến liên lạc giảng viên. Xây dựng ứng dụng minh họa.**  
 Tài liệu báo cáo chi tiết theo Barem chấm điểm: Xem tại file [NOI_DUNG_DE_TAI_THEO_BAREM.md](file:///D:/Năm%204/NoSQL/NOI_DUNG_DE_TAI_THEO_BAREM.md)
 
 ---
 
-## 1. Cấu trúc thư mục dự án
+## 1. Cấu trúc thư mục dự án (Java 17 + Spring Boot + Thymeleaf HTML5)
 - `docker-compose.yml`: Cấu hình cụm Dgraph Zero, Alpha và giao diện Ratel.
 - `data_sample/`: 8 file CSV dữ liệu học tập chuẩn nghiệp vụ (Khoa, Ngành, Giảng viên, Môn, Lớp HP, Sinh viên, Chủ đề).
-- `scripts/`:
-  - `set_schema.py`: Thiết lập Schema, Types và Indexes trên Dgraph.
-  - `seed_data.py`: Đọc CSV và đẩy dữ liệu mẫu vào Dgraph qua Mutation gRPC.
-  - `dql_queries.dql`: Bộ câu lệnh DQL cơ bản và nâng cao để chạy và chụp ảnh trên Ratel.
-  - `export_backup.py`: Script sao lưu / export dữ liệu ra JSON.
-  - `restore_data.py`: Script phục hồi dữ liệu từ bản backup.
-- `app/`: Ứng dụng Flask phân tầng hoàn chỉnh (DAO, Services, Routes, Templates).
-- `run.py`: Điểm khởi chạy ứng dụng web.
+- `scripts/dql_queries.dql`: Bộ câu lệnh DQL cơ bản và nâng cao để chạy và chụp ảnh trên Ratel.
+- `pom.xml`: Cấu hình Maven & dependencies (`Spring Boot 3.3.5`, `Thymeleaf`, `Spring Security Crypto (BCrypt)`, `Apache Commons CSV`).
+- `src/main/java/com/nosql/routing/`:
+  - `db/DgraphClient.java`: Kết nối Dgraph Alpha HTTP API (`localhost:8080`).
+  - `security/`: `AuthInterceptor`, `@RequireRole`, `PasswordUtil` (BCrypt), `FlashHelper`.
+  - `dao/`: `UserDao`, `LecturerDao`, `RoutingDao`, `GraphDao`, `ChatDao`, `LogDao`.
+  - `service/`: `VisibilityService` (ReBAC + kiểm tra khung giờ), `RoutingService` (Escalation & đồng nghiệp), `DgraphSetupService` (Schema, Seed CSV, Backup JSON, Restore).
+  - `controller/`: `AuthController`, `StudentController`, `LecturerController`, `StaffController`, `AdminController`, `ChatController`.
+- `src/main/resources/templates/`: Toàn bộ giao diện HTML5 + Thymeleaf (Bootstrap 5, FontAwesome 6, vis.js).
+- `src/main/resources/static/css/style.css`: Stylesheet giao diện hiện đại và Messenger UI.
 
 ---
 
-## 2. Hướng dẫn cài đặt và chạy trên VS Code
+## 2. Hướng dẫn cài đặt và chạy (JDK 17 + Maven)
 
 ### Bước 1: Khởi động Dgraph và Ratel (Docker)
-Tại terminal VS Code (`D:\Năm 4\NoSQL`):
 ```bash
 docker compose up -d
 ```
 - **Dgraph Ratel Web UI:** [http://localhost:8000](http://localhost:8000) (Kết nối Alpha: `http://localhost:8080`)
-- **Dgraph Alpha gRPC:** `localhost:9080` (Cổng kết nối của ứng dụng Flask)
+- **Dgraph Alpha HTTP API:** `localhost:8080` (Cổng kết nối của ứng dụng Java Spring Boot)
 
-### Bước 2: Cài đặt thư viện Python
+### Bước 2: Nạp Schema và Dữ liệu mẫu vào Dgraph
+Có 2 cách thực hiện:
+- **Cách 1 (Chạy qua tham số dòng lệnh Java/Maven):**
+  ```bash
+  mvn spring-boot:run -Dspring-boot.run.arguments="--set-schema --seed"
+  ```
+- **Cách 2 (Hoặc qua script `run.cmd`):**
+  ```bash
+  run.cmd --set-schema --seed
+  ```
+
+### Bước 3: Khởi chạy Ứng dụng Web Java Spring Boot
 ```bash
-pip install -r requirements.txt
+run.cmd
 ```
-
-### Bước 3: Nạp Schema và Dữ liệu mẫu vào Dgraph
-1. Chạy lệnh nạp schema:
-   ```bash
-   python scripts/set_schema.py
-   ```
-2. Chạy lệnh nạp dữ liệu mẫu:
-   ```bash
-   python scripts/seed_data.py
-   ```
-
-### Bước 4: Khởi chạy Ứng dụng Flask
+Hoặc dùng Maven trực tiếp:
 ```bash
-python run.py
+mvn spring-boot:run
 ```
 Mở trình duyệt truy cập: **[http://localhost:5000](http://localhost:5000)**
+
+*(Ngoài ra có thể sao lưu / phục hồi qua dòng lệnh với `--backup` hoặc `--restore`, hoặc thao tác trực tiếp trên giao diện Admin `/admin/backup`.)*
 
 ---
 

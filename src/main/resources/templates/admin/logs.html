@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nhật Ký Truy Cập AccessLog')}"></head>
+<body class="d-flex flex-column min-vh-100">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container my-4 flex-grow-1">
+    <div th:replace="~{fragments/layout :: flashes}"></div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Nhật Ký Truy Cập Hệ Thống (AccessLog)
+            </h4>
+            <p class="text-muted small">Mỗi khi người dùng tra cứu thẻ giảng viên, hệ thống tự động ghi nhật ký vào CSDL đồ thị</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card card-modern shadow-sm border-0">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Thời gian truy cập (UTC)</th>
+                                <th>Tài khoản sinh viên</th>
+                                <th>Họ tên</th>
+                                <th>Giảng viên được tra cứu</th>
+                                <th>Mã cán bộ</th>
+                                <th>Email giảng viên</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="log : ${logs}">
+                                <td><code th:text="${log.viewed_at != null and #strings.length(log.viewed_at) >= 19 ? #strings.substring(log.viewed_at, 0, 19) : (log.viewed_at ?: '-')}">-</code></td>
+                                <td><span class="badge bg-light text-dark border" th:text="${log.viewer_username}">user</span></td>
+                                <td th:text="${log.viewer_name}">Tên</td>
+                                <td class="fw-bold text-primary" th:text="${log.target_name}">GV</td>
+                                <td><code th:text="${log.target_code}">GV01</code></td>
+                                <td th:text="${log.target_email}">email</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(logs)}">
+                                <td colspan="6" class="text-center py-4 text-muted">Chưa có bản ghi AccessLog nào.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

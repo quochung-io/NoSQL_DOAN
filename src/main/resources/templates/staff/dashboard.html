@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bảng Điều Khiển Cán Bộ Khoa (Trưởng Khoa)')}"></head>
+<body class="d-flex flex-column min-vh-100">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container my-4 flex-grow-1">
+    <div th:replace="~{fragments/layout :: flashes}"></div>
+
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h4 class="fw-bold text-dark mb-1">
+                    <i class="fa-solid fa-building-columns text-primary me-2"></i>Bảng Điều Khiển Trưởng Khoa / Cán Bộ: <span th:text="${fac_name}">Khoa</span>
+                </h4>
+                <p class="text-muted small mb-0">Quản lý giảng viên, sinh viên trực thuộc khoa và phân công chủ đề xử lý (N - N)</p>
+            </div>
+            <div>
+                <a th:href="@{/chat}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold">
+                    <i class="fa-brands fa-facebook-messenger me-1"></i>Hộp thư tin nhắn
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <ul class="nav nav-pills mb-4 gap-2" id="staffTab" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active rounded-pill px-4 fw-semibold" id="lecturers-tab" data-bs-toggle="pill" data-bs-target="#lecturers-pane"
+                            th:text="'Giảng Viên Thuộc Khoa (' + ${#lists.size(lecturers)} + ')'">Giảng viên</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link rounded-pill px-4 fw-semibold" id="students-tab" data-bs-toggle="pill" data-bs-target="#students-pane"
+                            th:text="'Sinh Viên Thuộc Khoa (' + ${#lists.size(students)} + ')'">Sinh viên</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link rounded-pill px-4 fw-semibold" id="topics-tab" data-bs-toggle="pill" data-bs-target="#topics-pane"
+                            th:text="'Phân Công Chủ Đề Xử Lý (' + ${#lists.size(topics)} + ')'">Chủ đề</button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="staffTabContent">
+                <div class="tab-pane fade show active" id="lecturers-pane">
+                    <div class="card card-modern shadow-sm border-0">
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                    <tr>
+                                        <th>Giảng viên</th>
+                                        <th>Học hàm / Chức vụ</th>
+                                        <th>Bộ môn</th>
+                                        <th>Email</th>
+                                        <th class="text-end">Liên lạc</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="gv : ${lecturers}">
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="avatar-wrapper" style="width: 36px; height: 36px; font-size: 0.9rem;"
+                                                     th:text="${gv.name != null and !#strings.isEmpty(gv.name) ? #strings.substring(gv.name, 0, 1) : 'G'}">G</div>
+                                                <div>
+                                                    <div class="fw-bold text-dark" th:text="${gv.name}">Tên GV</div>
+                                                    <code class="small text-muted" th:text="${gv.code}">GV01</code>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-primary border rounded-pill" th:text="${gv.title}">Chức vụ</span>
+                                            <span th:if="${gv.is_head == true}" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill">Trưởng BM</span>
+                                        </td>
+                                        <td th:text="${gv.major != null and gv.major.name != null ? gv.major.name : 'Chưa phân bộ môn'}">Bộ môn</td>
+                                        <td><a th:href="'mailto:' + ${gv.email}" th:text="${gv.email}">email</a></td>
+                                        <td class="text-end">
+                                            <a th:href="@{/chat(with=${gv.uid})}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
+                                                <i class="fa-brands fa-facebook-messenger me-1"></i>Nhắn tin
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(lecturers)}">
+                                        <td colspan="5" class="text-center py-4 text-muted">Không có giảng viên nào thuộc khoa này.</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="students-pane">
+                    <div class="card card-modern shadow-sm border-0">
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                    <tr>
+                                        <th>Mã sinh viên</th>
+                                        <th>Họ và tên</th>
+                                        <th>Email</th>
+                                        <th>Số điện thoại</th>
+                                        <th>Trạng thái</th>
+                                        <th class="text-end">Liên lạc</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="s : ${students}">
+                                        <td><code th:text="${s.username}">sv</code></td>
+                                        <td class="fw-semibold text-dark" th:text="${s.full_name}">Tên SV</td>
+                                        <td><a th:href="'mailto:' + ${s.email}" th:text="${s.email}">email</a></td>
+                                        <td th:text="${s.phone != null and !#strings.isEmpty(s.phone) ? s.phone : 'Chưa cập nhật'}">phone</td>
+                                        <td>
+                                            <span th:if="${s.is_active == true}" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Đang học</span>
+                                            <span th:if="${s.is_active != true}" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">Đã khóa</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a th:href="@{/chat(with=${s.uid})}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
+                                                <i class="fa-brands fa-facebook-messenger me-1"></i>Nhắn tin
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(students)}">
+                                        <td colspan="6" class="text-center py-4 text-muted">Không có sinh viên nào thuộc khoa này.</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="topics-pane">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold text-dark mb-0">Danh Sách Chủ Đề &amp; Giảng Viên Tiếp Nhận</h6>
+                        <button class="btn btn-primary btn-sm rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#addTopicModal">
+                            <i class="fa-solid fa-plus me-1"></i>Tạo Chủ Đề Mới
+                        </button>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-4" th:each="t : ${topics}">
+                            <div class="card card-modern h-100 shadow-sm border-0 p-3">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="fw-bold text-primary mb-0" th:text="${t.topic_name}">Topic</h6>
+                                    <div>
+                                        <button class="btn btn-outline-primary btn-sm rounded-circle me-1" data-bs-toggle="modal"
+                                                th:attr="data-bs-target='#editTopicModal' + ${t.uid}" style="width: 28px; height: 28px; padding: 0;">
+                                            <i class="fa-solid fa-pen"></i>
+                                        </button>
+                                        <form method="POST" th:action="@{/staff/topics/delete/{uid}(uid=${t.uid})}" class="d-inline"
+                                              onsubmit="return confirm('Xóa chủ đề này?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle" style="width: 28px; height: 28px; padding: 0;">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <p class="small text-muted mb-3" th:text="${t.description}">Mô tả</p>
+
+                                <div class="mt-auto">
+                                    <span class="small fw-bold text-secondary d-block mb-1">
+                                        <i class="fa-solid fa-user-check me-1"></i>Các Giảng viên / Đơn vị phụ trách (<span th:text="${#lists.size(t.handles)}">0</span>):
+                                    </span>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span th:each="h : ${t.handles}" class="badge bg-light text-dark border rounded-pill"
+                                              th:text="${h.name + ' (' + (h.title != null ? h.title : 'GV') + ')'}">Handler</span>
+                                        <span th:if="${#lists.isEmpty(t.handles)}" class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Chưa phân công ai</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="modal fade" th:id="'editTopicModal' + ${t.uid}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content rounded-4 border-0 shadow">
+                                        <form method="POST" th:action="@{/staff/topics/update/{uid}(uid=${t.uid})}">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title fw-bold">Chỉnh sửa chủ đề</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Tên chủ đề</label>
+                                                    <input type="text" name="topic_name" class="form-control" th:value="${t.topic_name}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Mô tả công việc</label>
+                                                    <textarea name="description" class="form-control" rows="2" th:text="${t.description}"></textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Chọn các Giảng viên phụ trách (Giữ Ctrl để chọn nhiều)</label>
+                                                    <select name="lecturer_uids" class="form-select" multiple size="6">
+                                                        <option th:each="gv : ${all_lecturers}"
+                                                                th:value="${gv.uid}"
+                                                                th:selected="${t.handle_uids != null and #lists.contains(t.handle_uids, gv.uid)}"
+                                                                th:text="${gv.name + ' (' + gv.title + ')'}">GV</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Hủy</button>
+                                                <button type="submit" class="btn btn-primary rounded-pill fw-bold">Lưu thay đổi</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addTopicModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form method="POST" th:action="@{/staff/topics/add}">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Thêm Chủ Đề Tiếp Nhận Mới</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Tên chủ đề nhu cầu</label>
+                            <input type="text" name="topic_name" class="form-control" placeholder="Ví dụ: Tư vấn đồ án tốt nghiệp KTPM..." required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Mô tả hướng dẫn</label>
+                            <textarea name="description" class="form-control" rows="2" placeholder="Hướng dẫn sinh viên các giấy tờ hoặc quy trình cần chuẩn bị..."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Chọn các Giảng viên phụ trách (Có thể chọn nhiều GV)</label>
+                            <select name="lecturer_uids" class="form-select" multiple size="6">
+                                <option th:each="gv : ${all_lecturers}" th:value="${gv.uid}" th:text="${gv.name + ' (' + gv.title + ')'}">GV</option>
+                            </select>
+                            <small class="text-muted">Nhấn giữ phím Ctrl (hoặc Cmd) để chọn nhiều giảng viên cùng phụ trách chủ đề này.</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary rounded-pill fw-bold">Tạo chủ đề</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

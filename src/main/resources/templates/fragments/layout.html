@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">Cổng Tra Cứu &amp; Định Tuyến Giảng Viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+</head>
+<body>
+
+<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-custom sticky-top">
+    <div class="container px-3">
+        <a class="navbar-brand" th:href="@{/}">
+            <div class="rounded-3 bg-primary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <span>CampusRouting</span>
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarMain">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1" th:if="${session.user != null}">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/student/search}">
+                        <i class="fa-solid fa-magnifying-glass me-1 text-primary"></i>Tra cứu Giảng viên
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/student/topics}">
+                        <i class="fa-solid fa-compass me-1 text-info"></i>Tìm theo nhu cầu
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link position-relative" th:href="@{/chat}">
+                        <i class="fa-brands fa-facebook-messenger me-1 text-success"></i>Nhắn tin
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/student/graph}">
+                        <i class="fa-solid fa-circle-nodes me-1 text-warning"></i>Sơ đồ Đồ thị
+                    </a>
+                </li>
+
+                <li class="nav-item" th:if="${session.user.role == 'lecturer'}">
+                    <a class="nav-link text-primary fw-semibold" th:href="@{/lecturer/dashboard}">
+                        <i class="fa-solid fa-id-card-clip me-1"></i>Hồ sơ &amp; Người thay thế
+                    </a>
+                </li>
+
+                <li class="nav-item" th:if="${session.user.role == 'staff' or session.user.role == 'admin'}">
+                    <a class="nav-link text-primary fw-semibold" th:href="@{/staff/dashboard}">
+                        <i class="fa-solid fa-building-columns me-1"></i>Quản lý Khoa &amp; Chủ đề
+                    </a>
+                </li>
+
+                <li class="nav-item dropdown" th:if="${session.user.role == 'admin'}">
+                    <a class="nav-link dropdown-toggle text-dark fw-bold" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="fa-solid fa-shield-halved me-1 text-danger"></i>Quản trị
+                    </a>
+                    <ul class="dropdown-menu shadow-sm border-0 rounded-3">
+                        <li><a class="dropdown-item py-2" th:href="@{/admin/dashboard}"><i class="fa-solid fa-chart-line me-2 text-primary"></i>Tổng quan thống kê</a></li>
+                        <li><a class="dropdown-item py-2" th:href="@{/admin/users}"><i class="fa-solid fa-users me-2 text-info"></i>Quản lý Tài khoản</a></li>
+                        <li><a class="dropdown-item py-2" th:href="@{/admin/topics}"><i class="fa-solid fa-bullseye me-2 text-warning"></i>Phân công Chủ đề (N - N)</a></li>
+                        <li><a class="dropdown-item py-2" th:href="@{/admin/import-students}"><i class="fa-solid fa-file-csv me-2 text-success"></i>Import Sinh viên (CSV)</a></li>
+                        <li><a class="dropdown-item py-2" th:href="@{/admin/backup}"><i class="fa-solid fa-database me-2 text-danger"></i>Backup &amp; Restore</a></li>
+                        <li><a class="dropdown-item py-2" th:href="@{/admin/logs}"><i class="fa-solid fa-clock-rotate-left me-2 text-secondary"></i>Nhật ký AccessLog</a></li>
+                    </ul>
+                </li>
+            </ul>
+
+            <ul class="navbar-nav ms-auto align-items-center">
+                <th:block th:if="${session.user != null}">
+                    <li class="nav-item me-2" th:if="${session.user.role == 'student'}">
+                        <a class="btn btn-light btn-sm text-primary fw-semibold rounded-pill px-3" th:href="@{/student/profile}">
+                            <i class="fa-solid fa-user-graduate me-1"></i>Hồ sơ sinh viên
+                        </a>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown">
+                            <div class="avatar-wrapper" style="width: 32px; height: 32px; font-size: 0.85rem;"
+                                 th:text="${session.user.full_name != null and !#strings.isEmpty(session.user.full_name) ? #strings.substring(session.user.full_name, 0, 1) : 'U'}">U</div>
+                            <span class="fw-semibold text-dark small" th:text="${session.user.full_name}">User</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 mt-2">
+                            <li class="px-3 py-2 border-bottom">
+                                <div class="fw-bold small" th:text="${session.user.full_name}">User</div>
+                                <div class="text-muted small">@<span th:text="${session.user.username}">user</span> • <span class="badge bg-primary text-uppercase" th:text="${session.user.role}">ROLE</span></div>
+                            </li>
+                            <li th:if="${session.user.role == 'student'}">
+                                <a class="dropdown-item py-2" th:href="@{/student/profile}"><i class="fa-solid fa-id-card me-2 text-primary"></i>Thông tin cá nhân</a>
+                            </li>
+                            <li><a class="dropdown-item py-2" th:href="@{/change-password}"><i class="fa-solid fa-key me-2 text-muted"></i>Đổi mật khẩu</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item py-2 text-danger" th:href="@{/logout}"><i class="fa-solid fa-right-from-bracket me-2"></i>Đăng xuất</a></li>
+                        </ul>
+                    </li>
+                </th:block>
+                <li class="nav-item" th:if="${session.user == null}">
+                    <a class="btn btn-primary btn-sm rounded-pill px-3" th:href="@{/login}">
+                        <i class="fa-solid fa-arrow-right-to-bracket me-1"></i>Đăng nhập
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div th:fragment="flashes" th:if="${flashMessages != null}">
+    <div th:each="fm : ${flashMessages}"
+         th:class="'alert alert-' + ${fm.category} + ' alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4'"
+         role="alert">
+        <div class="d-flex align-items-center">
+            <i th:if="${fm.category == 'success'}" class="fa-solid fa-circle-check text-success fs-5 me-2"></i>
+            <i th:if="${fm.category == 'danger'}" class="fa-solid fa-circle-exclamation text-danger fs-5 me-2"></i>
+            <i th:if="${fm.category == 'warning'}" class="fa-solid fa-triangle-exclamation text-warning fs-5 me-2"></i>
+            <i th:if="${fm.category != 'success' and fm.category != 'danger' and fm.category != 'warning'}" class="fa-solid fa-circle-info text-info fs-5 me-2"></i>
+            <div th:text="${fm.message}">Message</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+
+<footer th:fragment="footer" class="bg-white border-top py-3 mt-auto">
+    <div class="container text-center text-muted small">
+        <span>Hệ thống Định tuyến Liên lạc Giảng viên • CSDL Đồ thị Dgraph &amp; Quản trị Ratel (Java Spring Boot) &copy; 2026</span>
+    </div>
+</footer>
+
+<th:block th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</th:block>
+</body>
+</html>
